@@ -36,7 +36,7 @@ let user = null, userRef = null, unsub = null;
 let vy = now.getFullYear(), vm = now.getMonth(), sel = TK, addCat = null, editId = null, justId = null, lastDel = null, newColor = PAL[2];
 const catOf = id => S.cats.find(c => c.id === id);
 const mkey = () => `${vy}-${pad(vm + 1)}`;
-const status = t => { $('#status').textContent = t; };
+const status = t => { $('#status').textContent = /^저장(됨|\s?중)/.test(t) ? '' : t; };
 
 /* ---------- 저장 (Firestore, 한 번에 하나씩) ---------- */
 let writing = false, again = false, wt = 0;
