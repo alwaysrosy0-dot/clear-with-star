@@ -162,6 +162,7 @@ $('#add').addEventListener('submit', e => {
 function commitEdit(inp) { const t = S.tasks.find(x => x.id === editId); editId = null; if (t) { const v = inp.value.trim(); if (v) t.text = v.slice(0, 200); save(); } render(); }
 $('#list').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const id = b.closest('[data-id]').dataset.id, t = S.tasks.find(x => x.id === id); if (!t) return;
+  if (S.sample) { S.sample = false; save(); renderLegend(); }
   if (attAction(b, t)) return;
   if (b.dataset.a === 'tog') { t.done = !t.done; if (t.done) justId = id; save(); render(); }
   else if (b.dataset.a === 'ed') { editId = id; renderSheet(); }
@@ -179,7 +180,7 @@ function renderCats() {
   $('#cList').innerHTML = S.cats.map(c => `<div class="crow" data-id="${esc(c.id)}" style="--c:${esc(c.color)}"><div class="row"><button class="dot" data-a="open" aria-label="색 바꾸기"></button><input class="in" data-a="name" value="${esc(c.name)}" aria-label="카테고리 이름"><button class="cdel" data-a="del">삭제</button></div><div class="sw">${swatches(c.color, 'data-col')}</div></div>`).join('');
   $('#nDot').style.setProperty('--c', newColor); $('#nSw').innerHTML = swatches(newColor, 'data-ncol');
 }
-$('#catBtn').onclick = () => { renderCats(); $('#modal').hidden = false; };
+$('#catBtn').onclick = () => { if (S.sample) { S.sample = false; save(); renderLegend(); } renderCats(); $('#modal').hidden = false; };
 const closeM = () => { $('#modal').hidden = true; render(); };
 $('#mClose').onclick = closeM;
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeM(); });
