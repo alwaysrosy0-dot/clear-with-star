@@ -1,7 +1,7 @@
 import { firebaseConfig, vapidPublicKey } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, onSnapshot, setDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, deleteUser } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, onSnapshot, setDoc, deleteDoc, serverTimestamp, collection, getDocs, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb);
@@ -82,7 +82,7 @@ onAuthStateChanged(auth, u => {
   if (unsub) { unsub(); unsub = null; }
   user = u; userRef = u ? doc(fs, 'users', u.uid) : null;
   $('#gate').hidden = !!u;
-  if (!u) { S = { cats: [], tasks: [] }; render(); return; }
+  if (!u) { S = { cats: [], tasks: [] }; $('#cmodal').hidden = true; consentShown = false; render(); return; }
   $('#who').textContent = u.email || '';
   status('불러오는 중…');
   const to = setTimeout(() => status('불러오는 데 시간이 걸리고 있어요 · 연결을 확인해 주세요'), 10000);
@@ -98,6 +98,7 @@ onAuthStateChanged(auth, u => {
       if (d.notify) notify = { enabled: !!d.notify.enabled, time: d.notify.time || '07:00', tz: d.notify.tz || TZ };
     }
     if (!catOf(addCat)) addCat = S.cats[0] && S.cats[0].id;
+    checkConsent(snap.exists() ? snap.data() : null);
     status('저장됨'); render(); renderNotify();
   }, () => { clearTimeout(to); status('일정을 불러오지 못했어요'); });
 });
@@ -133,7 +134,7 @@ function renderSheet() {
   const ts = S.tasks.filter(t => t.date === sel), dn = ts.filter(t => t.done).length;
   $('#dt').innerHTML = `${m}월 ${d}일 <small>${WD[dt.getDay()]}요일${sel === TK ? ' · 오늘' : ''} · ${ts.length ? `${ts.length}개 중 ${dn}개 완료` : '할 일 없음'}</small><div class="bar"><i style="width:${ts.length ? dn / ts.length * 100 : 0}%"></i></div>`;
   const groups = S.cats.map(c => ({ c, ts: ts.filter(t => t.cat === c.id) })).filter(g => g.ts.length);
-  $('#list').innerHTML = groups.length ? groups.map(({ c, ts }) => `<div class="grp" style="--c:${esc(c.color)}"><div class="gh"><i></i>${esc(c.name)}<small>${ts.filter(t => t.done).length} / ${ts.length}</small></div>${ts.map(t => `<div class="task${t.done ? ' done' : ''}${t.id === justId ? ' just' : ''}" data-id="${esc(t.id)}"><button class="star" data-a="tog" aria-label="${t.done ? '완료 취소' : '완료'}" aria-pressed="${t.done}">${STAR}</button>${t.id === editId ? `<input class="tx-in" data-a="edit" value="${esc(t.text)}" aria-label="할 일 수정">` : `<button class="tx" data-a="ed">${esc(t.text)}</button>`}<button class="del" data-a="del" aria-label="삭제">×</button></div>`).join('')}</div>`).join('')
+  $('#list').innerHTML = groups.length ? groups.map(({ c, ts }) => `<div class="grp" style="--c:${esc(c.color)}"><div class="gh"><i></i>${esc(c.name)}<small>${ts.filter(t => t.done).length} / ${ts.length}</small></div>${ts.map(t => `<div class="task${t.done ? ' done' : ''}${t.id === justId ? ' just' : ''}" data-id="${esc(t.id)}"><button class="star" data-a="tog" aria-label="${t.done ? '완료 취소' : '완료'}" aria-pressed="${t.done}">${STAR}</button>${t.id === editId ? `<input class="tx-in" data-a="edit" value="${esc(t.text)}" aria-label="할 일 수정">` : `<button class="tx" data-a="ed">${esc(t.text)}</button>`}${attBtn(t)}<button class="del" data-a="del" aria-label="삭제">×</button></div>${t.id === openId ? xtra(t) : ''}`).join('')}</div>`).join('')
     : `<div class="empty"><b>A quiet day.</b>아래에서 할 일을 추가해 보세요.</div>`;
   if (!catOf(addCat)) addCat = S.cats[0] && S.cats[0].id;
   $('#addCats').innerHTML = S.cats.map(c => `<button type="button" class="cp${c.id === addCat ? ' on' : ''}" data-c="${esc(c.id)}" style="--c:${esc(c.color)}"><i></i>${esc(c.name)}</button>`).join('') || '<span class="note">먼저 카테고리를 만들어 주세요</span>';
@@ -160,16 +161,17 @@ $('#add').addEventListener('submit', e => {
 });
 function commitEdit(inp) { const t = S.tasks.find(x => x.id === editId); editId = null; if (t) { const v = inp.value.trim(); if (v) t.text = v.slice(0, 200); save(); } render(); }
 $('#list').addEventListener('click', e => {
-  const b = e.target.closest('[data-a]'); if (!b) return; const id = b.closest('.task').dataset.id, t = S.tasks.find(x => x.id === id); if (!t) return;
+  const b = e.target.closest('[data-a]'); if (!b) return; const id = b.closest('[data-id]').dataset.id, t = S.tasks.find(x => x.id === id); if (!t) return;
+  if (attAction(b, t)) return;
   if (b.dataset.a === 'tog') { t.done = !t.done; if (t.done) justId = id; save(); render(); }
   else if (b.dataset.a === 'ed') { editId = id; renderSheet(); }
-  else if (b.dataset.a === 'del') { const i = S.tasks.indexOf(t); S.tasks.splice(i, 1); lastDel = { t, i }; save(); render(); toast(`‘${t.text}’ 삭제했어요`); }
+  else if (b.dataset.a === 'del') { const i = S.tasks.indexOf(t); S.tasks.splice(i, 1); lastDel = { t, i }; if (t.photos && t.photos.length) { const ps = [...t.photos]; clearTimeout(pendingPhotoDel.get(t.id)); pendingPhotoDel.set(t.id, setTimeout(() => { dropPhotos(ps); pendingPhotoDel.delete(t.id); }, 6000)); } save(); render(); toast(`‘${t.text}’ 삭제했어요`); }
 });
 $('#list').addEventListener('keydown', e => { if (e.target.dataset.a !== 'edit') return; if (e.key === 'Enter') { e.preventDefault(); commitEdit(e.target); } if (e.key === 'Escape') { editId = null; renderSheet(); } });
 $('#list').addEventListener('focusout', e => { if (e.target.dataset.a === 'edit' && editId) commitEdit(e.target); });
 let tt = 0;
 function toast(m, undo = true) { $('#tMsg').textContent = m; $('#tUndo').hidden = !undo; $('#toast').classList.add('show'); clearTimeout(tt); tt = setTimeout(() => $('#toast').classList.remove('show'), 4500); }
-$('#tUndo').onclick = () => { if (lastDel) { S.tasks.splice(lastDel.i, 0, lastDel.t); lastDel = null; save(); render(); } $('#toast').classList.remove('show'); };
+$('#tUndo').onclick = () => { if (lastDel) { clearTimeout(pendingPhotoDel.get(lastDel.t.id)); pendingPhotoDel.delete(lastDel.t.id); S.tasks.splice(lastDel.i, 0, lastDel.t); lastDel = null; save(); render(); } $('#toast').classList.remove('show'); };
 
 /* ---------- 카테고리 ---------- */
 const swatches = (cur, attr) => PAL.map(p => `<button type="button" ${attr}="${p}" class="${p.toLowerCase() === String(cur).toLowerCase() ? 'on' : ''}" style="--c:${p}" aria-label="색 ${p}"></button>`).join('') + `<label>직접 고르기 <input type="color" ${attr}-x value="${esc(cur)}"></label>`;
@@ -260,5 +262,115 @@ $('#nTest').onclick = async () => {
   } catch (e) { nMsg('테스트 알림을 보내지 못했어요'); }
 };
 $('#logout').onclick = async () => { $('#smodal').hidden = true; await signOut(auth); };
+
+/* ---------- 개인정보 동의 · 탈퇴 ---------- */
+const CONSENT_VER = 1;
+let consent = null, consentShown = false;
+const cItems = () => [...document.querySelectorAll('.cItem')];
+const syncAll = () => { $('#cAll').checked = cItems().every(i => i.checked); $('#cYes').disabled = !($('#cReq').checked && $('#cAge').checked); };
+$('#cAll').addEventListener('change', e => { cItems().forEach(i => { i.checked = e.target.checked; }); syncAll(); });
+cItems().forEach(i => i.addEventListener('change', syncAll));
+function checkConsent(d) {
+  consent = d && d.consent ? d.consent : null;
+  const ok = consent && consent.version >= CONSENT_VER && consent.required === true;
+  if (!ok && !consentShown) { consentShown = true; cItems().forEach(i => { i.checked = false; }); syncAll(); $('#cmodal').hidden = false; }
+  if (ok) { $('#cmodal').hidden = true; consentShown = false; }
+  $('#sOpt').checked = !!(consent && consent.analytics);
+}
+$('#cYes').onclick = async () => {
+  $('#cYes').disabled = true;
+  try {
+    await setDoc(userRef, { consent: { version: CONSENT_VER, required: true, age14: true, requiredAt: serverTimestamp(), analytics: $('#cOpt').checked, analyticsAt: serverTimestamp() } }, { merge: true });
+    consent = { version: CONSENT_VER, required: true, analytics: $('#cOpt').checked };
+    $('#cmodal').hidden = true; consentShown = false; $('#sOpt').checked = consent.analytics;
+  } catch (e) { $('#cYes').disabled = false; toast('저장하지 못했어요 · 다시 시도해 주세요', false); }
+};
+$('#cNo').onclick = async () => { $('#cmodal').hidden = true; consentShown = false; toast('동의해야 이용할 수 있어요', false); await signOut(auth); };
+$('#sOpt').addEventListener('change', async e => {
+  try { await setDoc(userRef, { consent: { analytics: e.target.checked, analyticsAt: serverTimestamp() } }, { merge: true }); nMsg(e.target.checked ? '선택 동의를 저장했어요' : '선택 동의를 철회했어요'); }
+  catch (_) { e.target.checked = !e.target.checked; nMsg('저장하지 못했어요'); }
+});
+$('#delAcc').onclick = async () => {
+  const b = $('#delAcc');
+  if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = '모든 일정이 지워져요 · 한 번 더 누르면 탈퇴'; return; }
+  b.disabled = true; b.textContent = '탈퇴 처리 중…';
+  try {
+    const u = auth.currentUser;
+    if (unsub) { unsub(); unsub = null; }
+    const subs = await getDocs(collection(fs, 'users', u.uid, 'subs'));
+    for (const s of subs.docs) await deleteDoc(s.ref);
+    const phs = await getDocs(collection(fs, 'users', u.uid, 'photos'));
+    for (const s of phs.docs) await deleteDoc(s.ref);
+    await deleteDoc(doc(fs, 'users', u.uid));
+    try { const reg = swReg || await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (_) { }
+    await deleteUser(u);
+    $('#smodal').hidden = true; toast('탈퇴했어요 · 그동안 고마웠어요', false);
+  } catch (e) {
+    b.disabled = false; b.classList.remove('warn'); b.textContent = '회원 탈퇴';
+    nMsg(e && e.code === 'auth/requires-recent-login' ? '보안을 위해 로그아웃 후 다시 로그인하고 탈퇴해 주세요 (일정은 이미 삭제됐어요)' : '탈퇴하지 못했어요 · 다시 시도해 주세요');
+  }
+};
+
+/* ---------- 사진·링크 첨부 ---------- */
+let openId = null, lightPid = null;
+const photoCache = new Map(), photoLoading = new Set(), pendingPhotoDel = new Map();
+const CLIP = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20.5 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const attCount = t => (t.links ? t.links.length : 0) + (t.photos ? t.photos.length : 0);
+function attBtn(t) { const n = attCount(t); return `<button class="att${n ? ' has' : ''}${t.id === openId ? ' on' : ''}" data-a="att" aria-label="사진·링크${n ? ` ${n}개` : ''}" aria-expanded="${t.id === openId}">${CLIP}${n ? `<b>${n}</b>` : ''}</button>`; }
+function linkLabel(u) { try { const x = new URL(u); return (x.hostname.replace(/^www\./, '') + (x.pathname.length > 1 ? x.pathname : '')).slice(0, 48); } catch (_) { return u.slice(0, 48); } }
+function xtra(t) {
+  const links = (t.links || []).map((l, i) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(linkLabel(l.url))}</a><button class="mini" data-a="lrm" data-i="${i}" aria-label="링크 삭제">×</button></li>`).join('');
+  const photos = (t.photos || []).map(p => { const src = photoCache.get(p); if (!src) loadPhoto(p); return `<div class="ph"><button class="phb" data-a="ph" data-p="${esc(p)}" aria-label="사진 크게 보기">${src ? `<img src="${src}" alt="">` : '<span class="spin"></span>'}</button><button class="mini" data-a="prm" data-p="${esc(p)}" aria-label="사진 삭제">×</button></div>`; }).join('');
+  const full = (t.photos || []).length >= 4;
+  return `<div class="xtra" data-id="${esc(t.id)}">${photos ? `<div class="phs">${photos}</div>` : ''}${links ? `<ul class="lks">${links}</ul>` : ''}<form class="lform" data-a="lform"><input class="in" name="u" type="url" inputmode="url" placeholder="링크 붙여넣기 (https://…)" autocomplete="off"><button class="btn">추가</button></form><label class="btn phadd${full ? ' off' : ''}">${CLIP}<span>${full ? '사진은 4장까지' : '사진 추가'}</span><input type="file" accept="image/*" data-a="pfile" ${full ? 'disabled' : ''} hidden></label></div>`;
+}
+async function loadPhoto(pid) {
+  if (photoLoading.has(pid) || !user) return; photoLoading.add(pid);
+  try { const s = await getDoc(doc(fs, 'users', user.uid, 'photos', pid)); if (s.exists()) { photoCache.set(pid, s.data().data); document.querySelectorAll(`[data-p="${CSS.escape(pid)}"].phb`).forEach(b => { b.innerHTML = `<img src="${s.data().data}" alt="">`; }); } }
+  catch (_) { } photoLoading.delete(pid);
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const go = (max, q) => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+      let d = go(1280, .72); if (d.length > 700000) d = go(960, .6); if (d.length > 700000) d = go(720, .55);
+      res(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('read')); };
+    img.src = url;
+  });
+}
+async function addPhoto(t, file) {
+  if ((t.photos || []).length >= 4) return;
+  toast('사진 올리는 중…', false);
+  try {
+    const data = await shrink(file), pid = uid() + uid();
+    await setDoc(doc(fs, 'users', user.uid, 'photos', pid), { data, task: t.id, createdAt: serverTimestamp() });
+    photoCache.set(pid, data); t.photos = [...(t.photos || []), pid]; save(); renderSheet(); toast('사진을 추가했어요', false);
+  } catch (e) { toast('사진을 올리지 못했어요 · 다른 사진으로 해 보세요', false); }
+}
+function dropPhotos(pids) { for (const p of pids) { photoCache.delete(p); if (user) deleteDoc(doc(fs, 'users', user.uid, 'photos', p)).catch(() => { }); } }
+function attAction(b, t) {
+  const a = b.dataset.a;
+  if (a === 'att') { openId = openId === t.id ? null : t.id; renderSheet(); return true; }
+  if (a === 'lrm') { t.links.splice(+b.dataset.i, 1); save(); render(); return true; }
+  if (a === 'prm') { t.photos = t.photos.filter(p => p !== b.dataset.p); dropPhotos([b.dataset.p]); save(); render(); return true; }
+  if (a === 'ph') { const src = photoCache.get(b.dataset.p); if (src) { $('#lbImg').src = src; $('#lightbox').hidden = false; } return true; }
+  return false;
+}
+$('#list').addEventListener('submit', e => {
+  const f = e.target.closest('.lform'); if (!f) return; e.preventDefault();
+  const t = S.tasks.find(x => x.id === f.closest('[data-id]').dataset.id); let u = f.u.value.trim(); if (!t || !u) return;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { const x = new URL(u); if (!/^https?:$/.test(x.protocol) || !x.hostname.includes('.')) throw 0; } catch (_) { toast('링크 주소를 확인해 주세요', false); return; }
+  t.links = [...(t.links || []), { url: u.slice(0, 500) }]; save(); render();
+});
+$('#list').addEventListener('change', e => {
+  if (e.target.dataset.a !== 'pfile' || !e.target.files[0]) return;
+  const t = S.tasks.find(x => x.id === e.target.closest('[data-id]').dataset.id); if (t) addPhoto(t, e.target.files[0]);
+});
+$('#lightbox').addEventListener('click', () => { $('#lightbox').hidden = true; });
 
 render();
