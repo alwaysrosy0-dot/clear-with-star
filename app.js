@@ -247,7 +247,7 @@ $('#nTest').onclick = async () => {
     if (Notification.permission !== 'granted') { nMsg('먼저 알림을 켜 주세요'); return; }
     const reg = swReg || await navigator.serviceWorker.ready;
     const ts = S.tasks.filter(t => t.date === TK);
-    await reg.showNotification('테스트 알림 ☆', { body: ts.length ? `오늘 할 일 ${ts.length}개가 있어요` : '알림이 잘 와요!', icon: 'icons/icon-192.png', tag: 'test' });
+    await reg.showNotification('테스트 알림 ☆', { body: ts.length ? `오늘 할 일 ${ts.length}개가 있어요` : '알림이 잘 와요!', icon: 'icon-192.png', tag: 'test' });
     nMsg('테스트 알림을 보냈어요');
   } catch (e) { nMsg('테스트 알림을 보내지 못했어요'); }
 };
