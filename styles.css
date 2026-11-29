@@ -219,3 +219,6 @@ form.add{padding:16px 22px 20px;border-top:1px solid var(--line);display:grid;ga
 .lightbox{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
 .lightbox[hidden]{display:none}
 .lightbox img{max-width:100%;max-height:100%;border-radius:6px}
+
+/* donation */
+.acct{flex:1;font:400 16px Outfit,'Noto Sans KR',sans-serif;padding:10px 14px;background:var(--soft);border-radius:10px;user-select:all;-webkit-user-select:all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
