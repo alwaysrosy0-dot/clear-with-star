@@ -373,4 +373,11 @@ $('#list').addEventListener('change', e => {
 });
 $('#lightbox').addEventListener('click', () => { $('#lightbox').hidden = true; });
 
+/* ---------- 개발자 후원 ---------- */
+$('#copyAcct').onclick = async () => {
+  const t = '토스뱅크 1000-8336-2576';
+  try { await navigator.clipboard.writeText(t); toast('계좌번호를 복사했어요 · 고마워요 ☆', false); }
+  catch (_) { const r = document.createRange(); r.selectNodeContents($('#acct')); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); toast('계좌번호를 길게 눌러 복사해 주세요', false); }
+};
+
 render();
