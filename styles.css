@@ -243,3 +243,11 @@ form.add{padding:16px 22px 20px;border-top:1px solid var(--line);display:grid;ga
  .cell::after{inset:2px;border-radius:10px}
  header{padding-bottom:14px;margin-bottom:14px}
 }
+
+/* ---- softer lines in dark mode ---- */
+:root{--gridline:light-dark(rgba(0,0,0,.065),rgba(255,255,255,.04))}
+.cell{border-top-color:var(--gridline)}
+header{border-bottom-color:light-dark(var(--ink),rgba(255,255,255,.12))}
+.gh{border-bottom-color:light-dark(var(--ink),rgba(255,255,255,.16))}
+.task,.xtra,.set,.crow{border-bottom-color:light-dark(var(--line),rgba(255,255,255,.06))}
+.sheet{border-color:light-dark(var(--line),rgba(255,255,255,.07))}
