@@ -1,0 +1,12 @@
+{
+  "name": "star-calendar-reminders",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "send": "node send-reminders.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "web-push": "^3.6.7"
+  }
+}

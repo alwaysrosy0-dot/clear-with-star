@@ -1,0 +1,13 @@
+rules_version = '2';
+// 각 사용자는 자기 문서(users/{내 uid})와 그 아래 기기 목록만 읽고 쓸 수 있어요.
+// 알림 발송 스크립트는 서비스 계정(관리자)으로 접근하므로 이 규칙과 상관없이 읽을 수 있어요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      match /subs/{subId} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+  }
+}

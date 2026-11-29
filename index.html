@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>별 캘린더</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a2b2e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="별 캘린더">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Sans+KR:wght@300;400;500;700&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- 로그인 화면 -->
+<div class="gate" id="gate" hidden>
+ <div class="gbox">
+  <h1>Star<i>.</i></h1>
+  <p>나의 별 캘린더 · 내 일정은 나만 볼 수 있어요</p>
+  <form id="authForm">
+   <input class="in" id="email" type="email" placeholder="이메일" autocomplete="email" required>
+   <input class="in" id="pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" minlength="6" required>
+   <button class="btn acc" id="authBtn">로그인</button>
+   <p class="gmsg" id="gmsg"></p>
+  </form>
+  <div class="glinks"><button type="button" id="modeBtn">처음이에요 · 가입하기</button><button type="button" id="resetBtn">비밀번호 찾기</button></div>
+ </div>
+</div>
+
+<div class="wrap">
+ <header>
+  <div class="ttl"><span class="yr" id="yr"></span><h1 id="mt"></h1><p id="ms"></p></div>
+  <div class="nav">
+   <button class="btn ic" id="prev" aria-label="이전 달">‹</button>
+   <button class="btn" id="today">오늘</button>
+   <button class="btn ic" id="next" aria-label="다음 달">›</button>
+   <button class="btn" id="catBtn">카테고리</button>
+   <button class="btn" id="setBtn">설정</button>
+  </div>
+ </header>
+ <div class="legend" id="legend"></div>
+ <div class="main">
+  <div class="board">
+   <div class="wk"><b>Sun</b><b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b>Fri</b><b>Sat</b></div>
+   <div class="grid" id="grid"></div>
+  </div>
+  <aside class="sheet" id="sheet">
+   <div class="sh-h"><h2 id="dt"></h2><button class="x" id="close" aria-label="닫기">×</button></div>
+   <div class="sh-b" id="list"></div>
+   <form class="add" id="add">
+    <div class="cats" id="addCats"></div>
+    <div class="row"><input class="in" id="addIn" placeholder="할 일을 적어요" autocomplete="off"><button class="btn acc" style="height:46px">추가</button></div>
+   </form>
+  </aside>
+ </div>
+ <div class="status" id="status"></div>
+</div>
+
+<!-- 카테고리 -->
+<div class="modal" id="modal" hidden>
+ <div class="mbox">
+  <div class="row" style="align-items:center"><h3>Categories</h3><button class="btn" id="mClose">닫기</button></div>
+  <p>큰 분류의 이름과 색을 정해요. 색 동그라미를 누르면 팔레트가 열려요.</p>
+  <div id="cList"></div>
+  <div class="crow open" id="newRow">
+   <div class="row"><span class="dot" id="nDot"></span><input class="in" id="nName" placeholder="새 카테고리 이름" style="border-color:var(--line);background:var(--card);padding:0 14px"><button class="btn pri" id="nAdd" style="height:46px">추가</button></div>
+   <div class="sw" id="nSw"></div>
+  </div>
+ </div>
+</div>
+
+<!-- 설정 -->
+<div class="modal" id="smodal" hidden>
+ <div class="mbox">
+  <div class="row" style="align-items:center"><h3>Settings</h3><button class="btn" id="sClose">닫기</button></div>
+  <div class="set">
+   <h4>아침 알림 <span class="pill" id="nState">꺼짐</span></h4>
+   <p>정한 시간에 오늘 할 일을 휴대폰 알림으로 보내요. 이 기기에서 켜면 이 기기로 와요.</p>
+   <div class="row"><input type="time" id="nTime" value="07:00" aria-label="알림 시간"><button class="btn acc" id="nOn">이 기기에서 알림 켜기</button><button class="btn" id="nOff">끄기</button></div>
+   <div class="row" style="margin-top:8px"><button class="btn" id="nTest">테스트 알림 보내기</button></div>
+   <div class="hint" id="iosHint" hidden>아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 받을 수 있어요.<br>사파리 아래쪽 <b>공유 버튼</b> → <b>홈 화면에 추가</b> → 홈 화면의 '별 캘린더'로 열고, 다시 로그인한 뒤 여기서 알림을 켜 주세요.</div>
+   <p class="gmsg" id="nMsg" style="color:var(--mut)"></p>
+  </div>
+  <div class="set">
+   <h4>계정</h4>
+   <p id="who"></p>
+   <button class="btn" id="logout">로그아웃</button>
+  </div>
+ </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">되돌리기</button></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
