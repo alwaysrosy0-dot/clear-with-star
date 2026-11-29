@@ -1,6 +1,6 @@
 // 별 캘린더 서비스 워커 — 푸시 알림 수신과 앱 화면 캐시
-const CACHE = 'star-cal-v1';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'star-cal-v2';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
@@ -29,8 +29,8 @@ self.addEventListener('push', e => {
   const title = d.title || '오늘의 별 캘린더 ☆';
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '오늘 할 일을 확인해 보세요',
-    icon: 'icons/icon-192.png',
-    badge: 'icons/icon-192.png',
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
     tag: 'daily',
     data: { url: d.url || './' }
   }));
