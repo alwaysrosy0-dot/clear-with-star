@@ -252,3 +252,4 @@ header{border-bottom-color:light-dark(var(--ink),rgba(255,255,255,.12))}
 .task,.xtra,.set,.crow{border-bottom-color:light-dark(var(--line),rgba(255,255,255,.06))}
 .sheet{border-color:light-dark(var(--line),rgba(255,255,255,.07))}
 .board{background:transparent}
+@media(max-width:980px){.wrap{padding-bottom:calc(52px + env(safe-area-inset-bottom))}.status{margin-top:16px}}
