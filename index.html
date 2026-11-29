@@ -33,6 +33,7 @@
   <div class="gor"><span>또는</span></div>
   <button type="button" class="btn gbtn" id="googleBtn"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.5 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.5-.8-3.1-.8-4.8s.3-3.3.8-4.8l-7.8-6C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.4 0-11.7-4-13.6-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Google로 계속하기</button>
   <div class="glinks"><button type="button" id="modeBtn">처음이에요 · 가입하기</button><button type="button" id="resetBtn">비밀번호 찾기</button></div>
+  <p class="legal">가입하면 다음 화면에서 <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> 동의를 받아요</p>
  </div>
 </div>
 
@@ -91,13 +92,34 @@
    <p class="gmsg" id="nMsg" style="color:var(--mut)"></p>
   </div>
   <div class="set">
+   <h4>개인정보</h4>
+   <label class="agree" style="padding:6px 0"><input type="checkbox" id="sOpt"> <span>[선택] 서비스 개선·통계 활용 동의</span></label>
+   <p><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침 보기</a></p>
+  </div>
+  <div class="set">
    <h4>계정</h4>
    <p id="who"></p>
-   <button class="btn" id="logout">로그아웃</button>
+   <div class="row"><button class="btn" id="logout">로그아웃</button><button class="btn danger" id="delAcc">회원 탈퇴</button></div>
   </div>
  </div>
 </div>
 
+<!-- 개인정보 동의 -->
+<div class="modal" id="cmodal" hidden>
+ <div class="mbox">
+  <h3>Welcome.</h3>
+  <p>별 캘린더를 쓰려면 아래 내용에 동의해 주세요. <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침 전문</a></p>
+  <label class="agree"><input type="checkbox" id="cAll"> <b>전체 동의</b></label>
+  <div class="agbox">
+   <label class="agree"><input type="checkbox" id="cReq" class="cItem"> <span><b>[필수]</b> 개인정보 수집·이용 동의<small>이메일, 로그인 정보, 입력한 일정, 알림 설정을 서비스 제공 목적으로 탈퇴 시까지 보관해요.</small></span></label>
+   <label class="agree"><input type="checkbox" id="cAge" class="cItem"> <span><b>[필수]</b> 만 14세 이상이에요</span></label>
+   <label class="agree"><input type="checkbox" id="cOpt" class="cItem"> <span><b>[선택]</b> 서비스 개선·통계 활용 동의<small>할 일 개수·완료율·카테고리 구성 같은 이용 기록을 개인을 알아볼 수 없게 가명·통계 처리해 서비스 개선과 연구에 써요. 동의하지 않아도 모든 기능을 쓸 수 있고, 설정에서 언제든 바꿀 수 있어요.</small></span></label>
+  </div>
+  <div class="row" style="margin-top:16px"><button class="btn" id="cNo" style="flex:1;justify-content:center">동의하지 않음</button><button class="btn acc" id="cYes" style="flex:2;justify-content:center" disabled>동의하고 시작하기</button></div>
+ </div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden><img id="lbImg" alt="첨부 사진"></div>
 <div class="scrim" id="scrim"></div>
 <div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">되돌리기</button></div>
 
