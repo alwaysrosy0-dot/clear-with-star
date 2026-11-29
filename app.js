@@ -1,6 +1,6 @@
 import { firebaseConfig, vapidPublicKey } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, onSnapshot, setDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const fb = initializeApp(firebaseConfig);
@@ -51,6 +51,14 @@ async function flush() {
 }
 
 /* ---------- 로그인 ---------- */
+$('#googleBtn').onclick = async () => {
+  $('#gmsg').textContent = '';
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (err) {
+    if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
+    $('#gmsg').textContent = err.code === 'auth/popup-blocked' ? '팝업이 막혔어요 · 이메일로 로그인해 주세요' : '구글 로그인이 안 됐어요 · 이메일로 로그인해 주세요';
+  }
+};
 let signup = false;
 $('#modeBtn').onclick = () => { signup = !signup; $('#authBtn').textContent = signup ? '가입하기' : '로그인'; $('#modeBtn').textContent = signup ? '이미 계정이 있어요 · 로그인' : '처음이에요 · 가입하기'; $('#pw').autocomplete = signup ? 'new-password' : 'current-password'; $('#gmsg').textContent = ''; };
 const authErr = c => ({
