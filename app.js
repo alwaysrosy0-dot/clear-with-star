@@ -18,6 +18,7 @@ const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul';
 const PAL = ['#2b4c8c', '#4f7ca8', '#3f7f7a', '#7d9070', '#a39a4f', '#c9a23a', '#cf8a4a', '#b8613f', '#9c3d2e', '#c48b86', '#9a6a83', '#6a5675', '#7a7f8a', '#3a3836'];
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"/></svg>';
 const ministar = c => `<svg viewBox="0 0 24 24"><path fill="${c}" d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"/></svg>`;
+const GRIP = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg>';
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -45,7 +46,7 @@ async function flush() {
   if (!userRef) return;
   if (writing) { again = true; return; }
   writing = true;
-  try { await setDoc(userRef, { cats: S.cats, tasks: S.tasks, sample: !!S.sample, updatedAt: serverTimestamp() }, { merge: true }); status('저장됨'); }
+  try { await setDoc(userRef, { cats: S.cats, tasks: S.tasks, sample: !!S.sample, prio: prio(), updatedAt: serverTimestamp() }, { merge: true }); status('저장됨'); }
   catch (e) { status('저장하지 못했어요 · 인터넷 연결을 확인해 주세요'); }
   writing = false; if (again) { again = false; flush(); }
 }
@@ -94,7 +95,7 @@ onAuthStateChanged(auth, u => {
       setDoc(userRef, { ...S, notify: { enabled: false, time: '07:00', tz: TZ }, createdAt: serverTimestamp() }, { merge: true }).catch(() => {});
     } else {
       const d = snap.data();
-      S = { cats: Array.isArray(d.cats) ? d.cats : [], tasks: Array.isArray(d.tasks) ? d.tasks : [], sample: !!d.sample };
+      S = { cats: Array.isArray(d.cats) ? d.cats : [], tasks: Array.isArray(d.tasks) ? d.tasks : [], sample: !!d.sample, prio: Array.isArray(d.prio) ? d.prio : [null, null, null] };
       if (d.notify) notify = { enabled: !!d.notify.enabled, time: d.notify.time || '07:00', tz: d.notify.tz || TZ };
     }
     if (!catOf(addCat)) addCat = S.cats[0] && S.cats[0].id;
@@ -134,7 +135,7 @@ function renderSheet() {
   const ts = S.tasks.filter(t => t.date === sel), dn = ts.filter(t => t.done).length;
   $('#dt').innerHTML = `${m}월 ${d}일 <small>${WD[dt.getDay()]}요일${sel === TK ? ' · 오늘' : ''} · ${ts.length ? `${ts.length}개 중 ${dn}개 완료` : '할 일 없음'}</small><div class="bar"><i style="width:${ts.length ? dn / ts.length * 100 : 0}%"></i></div>`;
   const groups = S.cats.map(c => ({ c, ts: ts.filter(t => t.cat === c.id) })).filter(g => g.ts.length);
-  $('#list').innerHTML = groups.length ? groups.map(({ c, ts }) => `<div class="grp" style="--c:${esc(c.color)}"><div class="gh"><i></i>${esc(c.name)}<small>${ts.filter(t => t.done).length} / ${ts.length}</small></div>${ts.map(t => `<div class="task${t.done ? ' done' : ''}${t.id === justId ? ' just' : ''}" data-id="${esc(t.id)}"><button class="star" data-a="tog" aria-label="${t.done ? '완료 취소' : '완료'}" aria-pressed="${t.done}">${STAR}</button>${t.id === editId ? `<input class="tx-in" data-a="edit" value="${esc(t.text)}" aria-label="할 일 수정">` : `<button class="tx" data-a="ed">${esc(t.text)}</button>`}${attBtn(t)}<button class="del" data-a="del" aria-label="삭제">×</button></div>${t.id === openId ? xtra(t) : ''}`).join('')}</div>`).join('')
+  $('#list').innerHTML = groups.length ? groups.map(({ c, ts }) => `<div class="grp" style="--c:${esc(c.color)}"><div class="gh"><i></i>${esc(c.name)}<small>${ts.filter(t => t.done).length} / ${ts.length}</small></div>${ts.map(t => `<div class="task${t.done ? ' done' : ''}${t.id === justId ? ' just' : ''}" data-id="${esc(t.id)}"><button class="star" data-a="tog" aria-label="${t.done ? '완료 취소' : '완료'}" aria-pressed="${t.done}">${STAR}</button>${t.id === editId ? `<input class="tx-in" data-a="edit" value="${esc(t.text)}" aria-label="할 일 수정">` : `<button class="tx" data-a="ed">${esc(t.text)}${t.note ? `<small class="tn">${esc(t.note)}</small>` : ''}</button>`}${attBtn(t)}<button class="grip" type="button" tabindex="-1" aria-label="끌어서 순서 바꾸기">${GRIP}</button><button class="del" data-a="del" aria-label="삭제">×</button></div>${t.id === openId ? xtra(t) : ''}`).join('')}</div>`).join('')
     : `<div class="empty"><b>A quiet day.</b>아래에서 할 일을 추가해 보세요.</div>`;
   if (!catOf(addCat)) addCat = S.cats[0] && S.cats[0].id;
   $('#addCats').innerHTML = S.cats.map(c => `<button type="button" class="cp${c.id === addCat ? ' on' : ''}" data-c="${esc(c.id)}" style="--c:${esc(c.color)}"><i></i>${esc(c.name)}</button>`).join('') || '<span class="note">먼저 카테고리를 만들어 주세요</span>';
@@ -380,5 +381,72 @@ $('#copyAcct').onclick = async () => {
   try { await navigator.clipboard.writeText(t); toast('계좌번호를 복사했어요 · 고마워요 ☆', false); }
   catch (_) { const r = document.createRange(); r.selectNodeContents($('#acct')); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); toast('계좌번호를 길게 눌러 복사해 주세요', false); }
 };
+
+/* ---------- 순서 바꾸기 (끌어서 이동) ---------- */
+let drg = null;
+$('#list').addEventListener('pointerdown', e => {
+  const g = e.target.closest('.grip'); if (!g) return; e.preventDefault();
+  const row = g.closest('.task'); drg = { row, grp: row.parentElement, moved: false };
+  $('#list').classList.add('dragmode'); row.classList.add('dragging');
+  try { g.setPointerCapture(e.pointerId); } catch (_) { }
+});
+$('#list').addEventListener('pointermove', e => {
+  if (!drg) return; e.preventDefault();
+  const sibs = [...drg.grp.querySelectorAll('.task')].filter(r => r !== drg.row);
+  const after = sibs.find(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+  if (after) { if (drg.row.nextElementSibling !== after) { drg.grp.insertBefore(drg.row, after); drg.moved = true; } }
+  else if (sibs.length && drg.grp.lastElementChild !== drg.row) { drg.grp.appendChild(drg.row); drg.moved = true; }
+});
+const endDrg = () => {
+  if (!drg) return; const { grp, moved, row } = drg; row.classList.remove('dragging'); $('#list').classList.remove('dragmode'); drg = null;
+  if (!moved) return;
+  const ids = [...grp.querySelectorAll('.task')].map(r => r.dataset.id);
+  const pos = S.tasks.map((t, i) => ids.includes(t.id) ? i : -1).filter(i => i >= 0);
+  const moving = ids.map(id => S.tasks.find(t => t.id === id));
+  pos.forEach((p, k) => { S.tasks[p] = moving[k]; });
+  if (S.sample) { S.sample = false; renderLegend(); }
+  save(); render();
+};
+$('#list').addEventListener('pointerup', endDrg);
+$('#list').addEventListener('pointercancel', endDrg);
+
+/* ---------- Prioritize ---------- */
+let pOpen = null, pastOpen = false;
+function prio() { if (!Array.isArray(S.prio)) S.prio = [null, null, null]; while (S.prio.length < 3) S.prio.push(null); return S.prio; }
+const taskOf = id => S.tasks.find(t => t.id === id);
+function fmtDate(k) { const [y, m, d] = k.split('-').map(Number), dt = new Date(y, m - 1, d); return `${m}월 ${d}일 (${WD[dt.getDay()]})`; }
+const noteBox = t => `<textarea class="pnote" data-pn="${esc(t.id)}" rows="2" maxlength="1000" placeholder="세부 설명을 적어요">${esc(t.note || '')}</textarea>`;
+function pItem(t) {
+  const c = catOf(t.cat), r = prio().indexOf(t.id);
+  return `<div class="pitem${t.done ? ' done' : ''}${pOpen === t.id ? ' open' : ''}" style="--c:${esc(c ? c.color : '#8a8a8e')}"><button class="prow" data-po="${esc(t.id)}"><i></i><span>${esc(t.text)}</span>${t.note ? '<em>메모</em>' : ''}${r >= 0 ? `<b class="pbadge">${r + 1}</b>` : ''}</button>${pOpen === t.id ? `<div class="pex">${noteBox(t)}<div class="pset">${[0, 1, 2].map(i => `<button class="btn${r === i ? ' acc' : ''}" data-ps="${i}" data-id="${esc(t.id)}">${i + 1}순위</button>`).join('')}</div></div>` : ''}</div>`;
+}
+function pBlock(arr) { const by = {}; arr.forEach(t => { (by[t.date] = by[t.date] || []).push(t); }); return Object.keys(by).map(k => `<div class="pday"><h5>${fmtDate(k)}${k === TK ? ' · Today' : ''}</h5>${by[k].map(pItem).join('')}</div>`).join(''); }
+function renderPrio() {
+  const P = prio();
+  $('#pSlots').innerHTML = P.map((id, i) => {
+    const t = id && taskOf(id), c = t && catOf(t.cat);
+    return `<div class="pslot${t ? ' full' : ''}" style="--c:${esc(c ? c.color : '#8a8a8e')}"><div class="pnum">${i + 1}</div><div class="pbody">${t ? `<div class="ptop"><b>${esc(t.text)}</b><button class="mini" data-pr="${i}" aria-label="${i + 1}순위에서 빼기">×</button></div><small>${fmtDate(t.date)}${c ? ' · ' + esc(c.name) : ''}${t.done ? ' · 완료' : ''}</small>${noteBox(t)}` : `<span class="pempty">아래 목록에서 일정을 골라 ${i + 1}순위에 넣어 보세요</span>`}</div></div>`;
+  }).join('');
+  const sorted = [...S.tasks].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const up = sorted.filter(t => t.date >= TK), past = sorted.filter(t => t.date < TK);
+  $('#pList').innerHTML = (up.length ? pBlock(up) : '<p class="pempty">앞으로의 일정이 없어요</p>') + (past.length ? `<details class="ppast"${pastOpen ? ' open' : ''}><summary>지난 일정 ${past.length}개</summary>${pBlock(past)}</details>` : '');
+}
+$('#prioBtn').onclick = () => { if (S.sample) { S.sample = false; save(); renderLegend(); } pOpen = null; renderPrio(); $('#pmodal').hidden = false; };
+const closeP = () => { $('#pmodal').hidden = true; render(); };
+$('#pClose').onclick = closeP;
+$('#pmodal').addEventListener('click', e => {
+  if (e.target.id === 'pmodal') { closeP(); return; }
+  const o = e.target.closest('[data-po]'); if (o) { pOpen = pOpen === o.dataset.po ? null : o.dataset.po; renderPrio(); return; }
+  const s = e.target.closest('[data-ps]');
+  if (s) { const P = prio(), id = s.dataset.id, i = +s.dataset.ps; if (P[i] === id) P[i] = null; else { for (let k = 0; k < 3; k++) if (P[k] === id) P[k] = null; P[i] = id; } save(); renderPrio(); return; }
+  const r = e.target.closest('[data-pr]'); if (r) { prio()[+r.dataset.pr] = null; save(); renderPrio(); }
+});
+$('#pmodal').addEventListener('input', e => {
+  const id = e.target.dataset.pn; if (!id) return; const t = taskOf(id); if (!t) return;
+  t.note = e.target.value.slice(0, 1000); save();
+  document.querySelectorAll(`[data-pn="${CSS.escape(id)}"]`).forEach(x => { if (x !== e.target) x.value = t.note; });
+});
+$('#pList').addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ppast')) pastOpen = e.target.open; }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pmodal').hidden) closeP(); });
 
 render();
