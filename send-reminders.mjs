@@ -45,10 +45,11 @@ let sent = 0, skipped = 0, removed = 0;
 for (const u of users.docs) {
   const d = u.data();
   const tz = (d.notify && d.notify.tz) || 'Asia/Seoul';
-  const [hh, mm] = String((d.notify && d.notify.time) || '07:00').split(':').map(Number);
+  const timeStr = String((d.notify && d.notify.time) || '07:00');
+  const [hh, mm] = timeStr.split(':').map(Number);
   const target = hh * 60 + (mm || 0);
   const { date, min } = localNow(tz);
-  const due = FORCE || (min >= target && min < target + WINDOW_MIN && d.lastSent !== date);
+  const due = FORCE || (min >= target && min < target + WINDOW_MIN && d.lastSent !== `${date} ${timeStr}`);
   if (!due) { skipped++; continue; }
 
   const subs = await u.ref.collection('subs').get();
@@ -64,7 +65,7 @@ for (const u of users.docs) {
       else console.error('발송 실패', e.statusCode || '', e.body || e.message);
     }
   }
-  if (ok && !FORCE) await u.ref.set({ lastSent: date }, { merge: true });
+  if (ok && !FORCE) await u.ref.set({ lastSent: `${date} ${timeStr}` }, { merge: true });
 }
 console.log(`완료 · 보냄 ${sent} · 대상 아님 ${skipped} · 만료 기기 정리 ${removed}`);
 process.exit(0);
