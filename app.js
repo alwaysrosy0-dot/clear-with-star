@@ -113,7 +113,7 @@ function renderHead() {
   $('#ms').textContent = mt.length ? `이번 달 할 일 ${mt.length}개 중 ${mt.filter(t => t.done).length}개 완료` : '이번 달은 아직 비어 있어요';
 }
 function renderLegend() {
-  $('#legend').innerHTML = S.cats.map(c => `<span class="lg" style="--c:${esc(c.color)}"><i></i>${esc(c.name)}</span>`).join('') + (S.sample ? '<span class="note">예시 일정이 들어 있어요 · 지우고 내 일정으로 채워 보세요</span>' : '');
+  $('#legend').innerHTML = S.cats.map(c => `<span class="lg" style="--c:${esc(c.color)}"><i></i><span>${esc(c.name)}</span></span>`).join('') + (S.sample ? '<span class="note">예시 일정이 들어 있어요 · 지우고 내 일정으로 채워 보세요</span>' : '');
 }
 function renderGrid() {
   const first = new Date(vy, vm, 1), wd = first.getDay(), dim = new Date(vy, vm + 1, 0).getDate();
