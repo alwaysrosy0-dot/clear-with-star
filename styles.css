@@ -323,3 +323,11 @@ header{border-bottom-color:light-dark(var(--ink),rgba(255,255,255,.12))}
 @media(max-width:600px){.chip i{width:11px;height:11px}}
 header{border-bottom:0;padding-bottom:4px;margin-bottom:16px}
 @media(max-width:600px){.wrap{padding-top:calc(30px + env(safe-area-inset-top))}header{margin-bottom:12px}.legend{margin-bottom:12px}}
+
+/* ---- legend at the bottom, aligned grid ---- */
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px 16px;align-items:center;margin:18px 0 0;padding-top:14px;border-top:1px solid var(--gridline);font-size:13px;color:var(--mut)}
+.lg{display:flex;align-items:center;gap:7px;min-width:0}
+.lg i{flex:none}
+.lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend .note{grid-column:1/-1;margin:0;font-size:12px}
+@media(max-width:600px){.legend{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;margin-bottom:0}}
