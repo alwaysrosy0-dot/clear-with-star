@@ -322,3 +322,4 @@ header{border-bottom-color:light-dark(var(--ink),rgba(255,255,255,.12))}
 .gh i,.cp i,.prow i{width:12px;height:12px}
 @media(max-width:600px){.chip i{width:11px;height:11px}}
 header{border-bottom:0;padding-bottom:4px;margin-bottom:16px}
+@media(max-width:600px){.wrap{padding-top:calc(30px + env(safe-area-inset-top))}header{margin-bottom:12px}.legend{margin-bottom:12px}}
