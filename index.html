@@ -42,10 +42,11 @@
   <div class="ttl"><span class="yr" id="yr"></span><h1 id="mt"></h1><p id="ms"></p></div>
   <div class="nav">
    <button class="btn ic" id="prev" aria-label="이전 달">‹</button>
-   <button class="btn" id="today">오늘</button>
+   <button class="btn" id="today">Today</button>
    <button class="btn ic" id="next" aria-label="다음 달">›</button>
-   <button class="btn" id="catBtn">카테고리</button>
-   <button class="btn" id="setBtn">설정</button>
+   <button class="btn" id="catBtn">Category</button>
+   <button class="btn" id="prioBtn">Prioritize</button>
+   <button class="btn" id="setBtn">Settings</button>
   </div>
  </header>
  <div class="legend" id="legend"></div>
@@ -125,6 +126,17 @@
 </div>
 
 <div class="lightbox" id="lightbox" hidden><img id="lbImg" alt="첨부 사진"></div>
+<!-- 우선순위 -->
+<div class="modal" id="pmodal" hidden>
+ <div class="mbox wide">
+  <div class="row" style="align-items:center"><h3>Prioritize.</h3><button class="btn" id="pClose">Close</button></div>
+  <p>가장 중요한 일정 세 개를 골라 순서를 정해요. 아래 목록에서 일정을 누르면 세부 설명을 적고 순위에 넣을 수 있어요.</p>
+  <div class="pslots" id="pSlots"></div>
+  <h4 class="plh">My schedule</h4>
+  <div id="pList"></div>
+ </div>
+</div>
+
 <div class="scrim" id="scrim"></div>
 <div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">되돌리기</button></div>
 
