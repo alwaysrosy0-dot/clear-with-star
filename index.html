@@ -105,6 +105,7 @@
   <div class="set">
    <h4>계정</h4>
    <p id="who"></p>
+   <div class="row" style="margin-bottom:8px"><button class="btn" id="helpBtn">사용법 다시 보기</button></div>
    <div class="row"><button class="btn" id="logout">로그아웃</button><button class="btn danger" id="delAcc">회원 탈퇴</button></div>
   </div>
  </div>
@@ -134,6 +135,23 @@
   <div class="pslots" id="pSlots"></div>
   <h4 class="plh">My schedule</h4>
   <div id="pList"></div>
+ </div>
+</div>
+
+<!-- 사용 설명서 -->
+<div class="modal" id="gmodal" hidden>
+ <div class="mbox wide gbox2">
+  <h3>How to use.</h3>
+  <p>처음 오셨군요 ☆ 이것만 알면 바로 쓸 수 있어요.</p>
+  <ol class="steps">
+   <li><span class="sk">Category</span><div><b>카테고리 이름·색 바꾸기</b><small>위의 <em>Category</em>를 눌러요. 이름 칸을 눌러 고치고, 왼쪽 색 동그라미를 눌러 색을 골라요. 아래에서 새 카테고리도 만들 수 있어요.</small></div></li>
+   <li><span class="sk num">15</span><div><b>날짜를 눌러 할 일 추가</b><small>달력에서 날짜를 누르면 그날 목록이 열려요. 아래에서 카테고리를 고르고 할 일을 적어 추가해요.</small></div></li>
+   <li><span class="sk star">★</span><div><b>별을 눌러 완료</b><small>할 일 앞의 별을 누르면 카테고리 색으로 채워져요. 글자를 누르면 내용을 고칠 수 있어요.</small></div></li>
+   <li><span class="sk">⋮⋮</span><div><b>순서 바꾸기 · 사진과 링크</b><small>오른쪽 점 손잡이를 잡고 위아래로 끌면 순서가 바뀌어요. 클립 아이콘을 누르면 사진과 링크를 붙일 수 있어요.</small></div></li>
+   <li><span class="sk">Prioritize</span><div><b>가장 중요한 일 1·2·3순위</b><small>일정을 골라 순위에 넣고, 세부 설명도 적을 수 있어요.</small></div></li>
+   <li><span class="sk">Settings</span><div><b>아침 알림 켜기</b><small>시간을 정하고 <em>이 기기에서 알림 켜기</em>를 눌러요. 아이폰은 사파리 공유 버튼 → 홈 화면에 추가한 앱에서만 알림이 와요.</small></div></li>
+  </ol>
+  <div class="row" style="margin-top:18px"><button class="btn" id="gCats" style="flex:1;justify-content:center">카테고리 바꾸러 가기</button><button class="btn acc" id="gStart" style="flex:1;justify-content:center">시작하기</button></div>
  </div>
 </div>
 
