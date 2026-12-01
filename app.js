@@ -40,10 +40,10 @@ const mkey = () => `${vy}-${pad(vm + 1)}`;
 const status = t => { $('#status').textContent = /^저장(됨|\s?중)/.test(t) ? '' : t; };
 
 /* ---------- 저장 (Firestore, 한 번에 하나씩) ---------- */
-let writing = false, again = false, wt = 0;
+let writing = false, again = false, wt = 0, dataUid = null;
 function save() { clearTimeout(wt); wt = setTimeout(flush, 600); status('저장 중…'); }
 async function flush() {
-  if (!userRef) return;
+  if (!userRef || !user || dataUid !== user.uid) return;
   if (writing) { again = true; return; }
   writing = true;
   try { await setDoc(userRef, { cats: S.cats, tasks: S.tasks, sample: !!S.sample, prio: prio(), updatedAt: serverTimestamp() }, { merge: true }); status('저장됨'); }
@@ -81,6 +81,7 @@ $('#resetBtn').onclick = async () => {
 
 onAuthStateChanged(auth, u => {
   if (unsub) { unsub(); unsub = null; }
+  clearTimeout(wt); dataUid = null; S = { cats: [], tasks: [] }; guideShown = false; lastDoc = null;
   user = u; userRef = u ? doc(fs, 'users', u.uid) : null;
   $('#gate').hidden = !!u;
   if (!u) { S = { cats: [], tasks: [] }; $('#cmodal').hidden = true; consentShown = false; render(); return; }
@@ -98,8 +99,10 @@ onAuthStateChanged(auth, u => {
       S = { cats: Array.isArray(d.cats) ? d.cats : [], tasks: Array.isArray(d.tasks) ? d.tasks : [], sample: !!d.sample, prio: Array.isArray(d.prio) ? d.prio : [null, null, null] };
       if (d.notify) notify = { enabled: !!d.notify.enabled, time: d.notify.time || '07:00', tz: d.notify.tz || TZ };
     }
+    dataUid = u.uid;
     if (!catOf(addCat)) addCat = S.cats[0] && S.cats[0].id;
     checkConsent(snap.exists() ? snap.data() : null);
+    maybeGuide(snap.exists() ? snap.data() : {});
     status('저장됨'); render(); renderNotify();
   }, () => { clearTimeout(to); status('일정을 불러오지 못했어요'); });
 });
@@ -285,6 +288,7 @@ $('#cYes').onclick = async () => {
     await setDoc(userRef, { consent: { version: CONSENT_VER, required: true, age14: true, requiredAt: serverTimestamp(), analytics: $('#cOpt').checked, analyticsAt: serverTimestamp() } }, { merge: true });
     consent = { version: CONSENT_VER, required: true, analytics: $('#cOpt').checked };
     $('#cmodal').hidden = true; consentShown = false; $('#sOpt').checked = consent.analytics;
+    maybeGuide();
   } catch (e) { $('#cYes').disabled = false; toast('저장하지 못했어요 · 다시 시도해 주세요', false); }
 };
 $('#cNo').onclick = async () => { $('#cmodal').hidden = true; consentShown = false; toast('동의해야 이용할 수 있어요', false); await signOut(auth); };
@@ -448,5 +452,27 @@ $('#pmodal').addEventListener('input', e => {
 });
 $('#pList').addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ppast')) pastOpen = e.target.open; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pmodal').hidden) closeP(); });
+
+/* ---------- 첫 사용 설명서 (한 번만) ---------- */
+let lastDoc = null, guideShown = false;
+const DEF_CATS = { c1: '공부', c2: '일', c3: '약속', c4: '나를 위한 시간' };
+const catsUntouched = cats => Array.isArray(cats) && cats.length === 4 && cats.every(c => DEF_CATS[c.id] === c.name);
+function maybeGuide(d) {
+  if (d !== undefined) lastDoc = d;
+  if (guideShown || !user || !$('#cmodal').hidden) return;
+  const doc0 = lastDoc || {};
+  if (doc0.guideSeen) return;
+  if (!catsUntouched(doc0.cats || S.cats)) return;
+  guideShown = true; $('#gmodal').hidden = false;
+}
+async function closeGuide(openCats) {
+  $('#gmodal').hidden = true;
+  if (userRef) setDoc(userRef, { guideSeen: true }, { merge: true }).catch(() => {});
+  if (openCats) $('#catBtn').click();
+}
+$('#gStart').onclick = () => closeGuide(false);
+$('#gCats').onclick = () => closeGuide(true);
+$('#gmodal').addEventListener('click', e => { if (e.target.id === 'gmodal') closeGuide(false); });
+$('#helpBtn').onclick = () => { $('#smodal').hidden = true; $('#gmodal').hidden = false; };
 
 render();
