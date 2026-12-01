@@ -331,3 +331,16 @@ header{border-bottom:0;padding-bottom:4px;margin-bottom:16px}
 .lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .legend .note{grid-column:1/-1;margin:0;font-size:12px}
 @media(max-width:600px){.legend{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;margin-bottom:0}}
+
+/* ---- first-use guide ---- */
+.gbox2 h3{margin:0}
+.gbox2>p{margin:8px 0 6px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.steps li{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid light-dark(var(--line),rgba(255,255,255,.06))}
+.steps b{display:block;font-weight:500;font-size:15px}
+.steps small{display:block;color:var(--mut);font-size:13px;line-height:1.55;margin-top:2px}
+.steps em{font-style:italic;font-family:"Instrument Serif",serif;font-size:15px;color:var(--ink)}
+.sk{flex:none;min-width:86px;text-align:center;font:400 italic 18px/34px "Instrument Serif",serif;height:34px;border-bottom:1px solid light-dark(rgba(0,0,0,.15),rgba(255,255,255,.18))}
+.sk.num{font-style:normal;font-size:22px}
+.sk.star{font-style:normal;color:#c9a23a;font-size:20px}
+@media(max-width:600px){#gmodal{padding:0;place-items:stretch}#gmodal .mbox{width:100%;max-height:none;height:100%;border-radius:0;padding:calc(22px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom))}.sk{min-width:72px;font-size:16px}}
