@@ -46,7 +46,7 @@ async function flush() {
   if (!userRef || !user || dataUid !== user.uid) return;
   if (writing) { again = true; return; }
   writing = true;
-  try { await setDoc(userRef, { cats: S.cats, tasks: S.tasks, sample: !!S.sample, prio: prio(), updatedAt: serverTimestamp() }, { merge: true }); status('저장됨'); }
+  try { await setDoc(userRef, { cats: S.cats, tasks: S.tasks, events: S.events || [], sample: !!S.sample, prio: prio(), updatedAt: serverTimestamp() }, { merge: true }); status('저장됨'); }
   catch (e) { status('저장하지 못했어요 · 인터넷 연결을 확인해 주세요'); }
   writing = false; if (again) { again = false; flush(); }
 }
@@ -96,7 +96,7 @@ onAuthStateChanged(auth, u => {
       setDoc(userRef, { ...S, notify: { enabled: false, time: '07:00', tz: TZ }, createdAt: serverTimestamp() }, { merge: true }).catch(() => {});
     } else {
       const d = snap.data();
-      S = { cats: Array.isArray(d.cats) ? d.cats : [], tasks: Array.isArray(d.tasks) ? d.tasks : [], sample: !!d.sample, prio: Array.isArray(d.prio) ? d.prio : [null, null, null] };
+      S = { cats: Array.isArray(d.cats) ? d.cats : [], tasks: Array.isArray(d.tasks) ? d.tasks : [], sample: !!d.sample, prio: Array.isArray(d.prio) ? d.prio : [null, null, null], events: Array.isArray(d.events) ? d.events : [] };
       if (d.notify) notify = { enabled: !!d.notify.enabled, time: d.notify.time || '07:00', tz: d.notify.tz || TZ };
     }
     dataUid = u.uid;
@@ -129,7 +129,7 @@ function renderGrid() {
       const dn = ts.filter(t => t.done).length, all = dn === ts.length;
       return `<span class="chip" style="--c:${esc(c.color)}"><i></i><span>${esc(c.name)}</span>${all ? ministar(esc(c.color)) : `<small>${dn}/${ts.length}</small>`}</span>`;
     }).join('');
-    out.push(`<button class="cell${d.getMonth() !== vm ? ' out' : ''}${k === TK ? ' today' : ''}${k === sel ? ' sel' : ''}" data-k="${k}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일"><span class="dn">${d.getDate()}</span><div class="chips">${chips}${groups.length > 3 ? `<span class="more">+${groups.length - 3}</span>` : ''}</div></button>`);
+    out.push(`<button class="cell${d.getMonth() !== vm ? ' out' : ''}${k === TK ? ' today' : ''}${k === sel ? ' sel' : ''}" data-k="${k}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일"><span class="dn">${d.getDate()}</span>${evCellHTML(k, i % 7)}<div class="chips">${chips}${groups.length > 3 ? `<span class="more">+${groups.length - 3}</span>` : ''}</div></button>`);
   }
   $('#grid').innerHTML = out.join('');
 }
@@ -138,11 +138,12 @@ function renderSheet() {
   const ts = S.tasks.filter(t => t.date === sel), dn = ts.filter(t => t.done).length;
   $('#dt').innerHTML = `${m}월 ${d}일 <small>${WD[dt.getDay()]}요일${sel === TK ? ' · 오늘' : ''} · ${ts.length ? `${ts.length}개 중 ${dn}개 완료` : '할 일 없음'}</small><div class="bar"><i style="width:${ts.length ? dn / ts.length * 100 : 0}%"></i></div>`;
   const groups = S.cats.map(c => ({ c, ts: ts.filter(t => t.cat === c.id) })).filter(g => g.ts.length);
-  $('#list').innerHTML = groups.length ? groups.map(({ c, ts }) => `<div class="grp" style="--c:${esc(c.color)}"><div class="gh"><i></i>${esc(c.name)}<small>${ts.filter(t => t.done).length} / ${ts.length}</small></div>${ts.map(t => `<div class="task${t.done ? ' done' : ''}${t.id === justId ? ' just' : ''}" data-id="${esc(t.id)}"><button class="star" data-a="tog" aria-label="${t.done ? '완료 취소' : '완료'}" aria-pressed="${t.done}">${STAR}</button>${t.id === editId ? `<input class="tx-in" data-a="edit" value="${esc(t.text)}" aria-label="할 일 수정">` : `<button class="tx" data-a="ed">${esc(t.text)}${t.note ? `<small class="tn">${esc(t.note)}</small>` : ''}</button>`}${attBtn(t)}<button class="grip" type="button" tabindex="-1" aria-label="끌어서 순서 바꾸기">${GRIP}</button><button class="del" data-a="del" aria-label="삭제">×</button></div>${t.id === openId ? xtra(t) : ''}`).join('')}</div>`).join('')
-    : `<div class="empty"><b>A quiet day.</b>아래에서 할 일을 추가해 보세요.</div>`;
+  $('#list').innerHTML = evSheetHTML(sel) + (groups.length ? groups.map(({ c, ts }) => `<div class="grp" style="--c:${esc(c.color)}"><div class="gh"><i></i>${esc(c.name)}<small>${ts.filter(t => t.done).length} / ${ts.length}</small></div>${ts.map(t => `<div class="task${t.done ? ' done' : ''}${t.id === justId ? ' just' : ''}" data-id="${esc(t.id)}"><button class="star" data-a="tog" aria-label="${t.done ? '완료 취소' : '완료'}" aria-pressed="${t.done}">${STAR}</button>${t.id === editId ? `<input class="tx-in" data-a="edit" value="${esc(t.text)}" aria-label="할 일 수정">` : `<button class="tx" data-a="ed">${esc(t.text)}${t.note ? `<small class="tn">${esc(t.note)}</small>` : ''}</button>`}${attBtn(t)}<button class="grip" type="button" tabindex="-1" aria-label="끌어서 순서 바꾸기">${GRIP}</button><button class="del" data-a="del" aria-label="삭제">×</button></div>${t.id === openId ? xtra(t) : ''}`).join('')}</div>`).join('')
+    : (evsOn(sel).length ? '' : `<div class="empty"><b>A quiet day.</b>아래에서 할 일이나 일정을 추가해 보세요.</div>`));
   if (!catOf(addCat)) addCat = S.cats[0] && S.cats[0].id;
   $('#addCats').innerHTML = S.cats.map(c => `<button type="button" class="cp${c.id === addCat ? ' on' : ''}" data-c="${esc(c.id)}" style="--c:${esc(c.color)}"><i></i>${esc(c.name)}</button>`).join('') || '<span class="note">먼저 카테고리를 만들어 주세요</span>';
   justId = null;
+  if (addMode === 'ev' && !editEvId && $('#evStart').dataset.for !== sel) { $('#evStart').value = sel; $('#evEnd').value = sel; $('#evStart').dataset.for = sel; }
   const ei = $('.tx-in'); if (ei) { ei.focus(); ei.select(); }
 }
 
@@ -159,7 +160,7 @@ $('#next').onclick = () => { vm++; if (vm > 11) { vm = 0; vy++; } render(); };
 $('#today').onclick = () => { vy = now.getFullYear(); vm = now.getMonth(); sel = TK; render(); };
 $('#addCats').addEventListener('click', e => { const b = e.target.closest('.cp'); if (b) { addCat = b.dataset.c; renderSheet(); $('#addIn').focus(); } });
 $('#add').addEventListener('submit', e => {
-  e.preventDefault(); const v = $('#addIn').value.trim(); if (!v || !catOf(addCat)) return;
+  e.preventDefault(); if (addMode === 'ev') return; const v = $('#addIn').value.trim(); if (!v || !catOf(addCat)) return;
   S.sample = false;
   S.tasks.push({ id: uid(), date: sel, cat: addCat, text: v.slice(0, 200), done: false }); $('#addIn').value = ''; save(); render(); $('#addIn').focus();
 });
@@ -474,5 +475,82 @@ $('#gStart').onclick = () => closeGuide(false);
 $('#gCats').onclick = () => closeGuide(true);
 $('#gmodal').addEventListener('click', e => { if (e.target.id === 'gmodal') closeGuide(false); });
 $('#helpBtn').onclick = () => { $('#smodal').hidden = true; $('#gmodal').hidden = false; };
+
+/* ---------- 일정 (밑줄 · 여러 날 · 반복) ---------- */
+const DN = k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const KD = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const evDur = ev => Math.max(0, Math.min(DN(ev.end || ev.start) - DN(ev.start), 62));
+function evOcc(ev, k) {
+  const s0 = DN(ev.start), dur = evDur(ev), x = DN(k), until = ev.until ? DN(ev.until) : Infinity, rep = ev.repeat || 'none';
+  if (x < s0) return null;
+  if (rep === 'none') return x <= s0 + dur ? s0 : null;
+  const b = new Date(s0 * 864e5);
+  for (let o = 0; o <= dur; o++) {
+    const s = x - o; if (s < s0 || s > until) continue;
+    if (rep === 'daily') return s;
+    if (rep === 'weekly') { if ((s - s0) % 7 === 0) return s; continue; }
+    const a = new Date(s * 864e5);
+    if (rep === 'monthly' && a.getUTCDate() === b.getUTCDate()) return s;
+    if (rep === 'yearly' && a.getUTCDate() === b.getUTCDate() && a.getUTCMonth() === b.getUTCMonth()) return s;
+  }
+  return null;
+}
+function evsOn(k) {
+  return (S.events || []).map(ev => { const s = evOcc(ev, k); return s == null ? null : { ev, s, dur: evDur(ev) }; })
+    .filter(Boolean).sort((a, b) => a.s - b.s || b.dur - a.dur || (a.ev.id < b.ev.id ? -1 : 1));
+}
+const REP = { none: '', daily: '매일', weekly: '매주', monthly: '매월', yearly: '매년' };
+const md = n => { const d = new Date(n * 864e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+function evCellHTML(k, col) {
+  const list = evsOn(k), x = DN(k);
+  const pieces = list.slice(0, 2).map(o => {
+    const c = catOf(o.ev.cat), first = x === o.s || col === 0, last = x === o.s + o.dur || col === 6;
+    return `<span class="ev${first ? ' f' : ''}${last ? ' l' : ''}" style="--c:${esc(c ? c.color : '#8a8a8e')}"><span>${first ? esc(o.ev.title) : '&nbsp;'}</span></span>`;
+  }).join('');
+  return list.length ? `<div class="evl">${pieces}${list.length > 2 ? `<span class="more">+${list.length - 2}</span>` : ''}</div>` : '';
+}
+function evSheetHTML(k) {
+  const list = evsOn(k); if (!list.length) return '';
+  return `<div class="evs"><div class="evh">일정</div>${list.map(o => {
+    const c = catOf(o.ev.cat), rng = o.dur ? `${md(o.s)} – ${md(o.s + o.dur)}` : '하루', rp = REP[o.ev.repeat || 'none'];
+    return `<div class="evi${o.ev.id === editEvId ? ' on' : ''}" data-ev="${esc(o.ev.id)}" style="--c:${esc(c ? c.color : '#8a8a8e')}"><button class="evt" data-ea="edit"><span class="u">${esc(o.ev.title)}</span><small>${rng}${rp ? ' · ' + rp + ' 반복' : ''}${c ? ' · ' + esc(c.name) : ''}</small></button><button class="del" data-ea="del" aria-label="일정 삭제">×</button></div>`;
+  }).join('')}</div>`;
+}
+let addMode = 'task', editEvId = null, lastEvDel = null;
+function setMode(m) {
+  addMode = m; document.querySelectorAll('#addMode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('#evf').hidden = m !== 'ev'; $('#addIn').placeholder = m === 'ev' ? '일정 이름을 적어요' : '할 일을 적어요';
+  $('#addBtn').textContent = editEvId ? '수정' : '추가';
+  if (m === 'ev' && !editEvId) { $('#evStart').value = sel; $('#evEnd').value = sel; }
+}
+function resetEvForm() { editEvId = null; $('#evRep').value = 'none'; $('#evUntil').value = ''; $('#evUntilL').hidden = true; $('#addIn').value = ''; setMode(addMode); }
+$('#addMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; if (editEvId) resetEvForm(); setMode(b.dataset.m); $('#addIn').focus(); });
+$('#evRep').addEventListener('change', () => { $('#evUntilL').hidden = $('#evRep').value === 'none'; });
+$('#evStart').addEventListener('change', () => { if ($('#evEnd').value < $('#evStart').value) $('#evEnd').value = $('#evStart').value; });
+$('#add').addEventListener('submit', e => {
+  if (addMode !== 'ev') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const v = $('#addIn').value.trim(); if (!v || !catOf(addCat)) return;
+  const st = $('#evStart').value || sel; let en = $('#evEnd').value || st; if (en < st) en = st;
+  const rep = $('#evRep').value, obj = { title: v.slice(0, 200), cat: addCat, start: st, end: en, repeat: rep, until: rep !== 'none' ? ($('#evUntil').value || '') : '' };
+  if (!Array.isArray(S.events)) S.events = [];
+  if (editEvId) { const ev = S.events.find(x => x.id === editEvId); if (ev) Object.assign(ev, obj); toast('일정을 수정했어요', false); }
+  else S.events.push({ id: uid(), ...obj });
+  S.sample = false; resetEvForm(); save(); render();
+}, true);
+$('#list').addEventListener('click', e => {
+  const b = e.target.closest('[data-ea]'); if (!b) return; const id = b.closest('[data-ev]').dataset.ev, ev = (S.events || []).find(x => x.id === id); if (!ev) return;
+  if (b.dataset.ea === 'edit') {
+    editEvId = ev.id; addCat = ev.cat; setMode('ev');
+    $('#addIn').value = ev.title; $('#evStart').value = ev.start; $('#evEnd').value = ev.end || ev.start; $('#evRep').value = ev.repeat || 'none'; $('#evUntil').value = ev.until || ''; $('#evUntilL').hidden = (ev.repeat || 'none') === 'none';
+    renderSheet(); $('#addIn').focus();
+  } else if (b.dataset.ea === 'del') {
+    const i = S.events.indexOf(ev); S.events.splice(i, 1); lastDel = null; lastEvDel = { ev, i }; if (editEvId === ev.id) resetEvForm();
+    save(); render(); toast(`‘${ev.title}’ 일정을 삭제했어요${ev.repeat && ev.repeat !== 'none' ? ' (반복 전체)' : ''}`);
+  }
+});
+$('#list').addEventListener('click', e => { if (e.target.closest('[data-a="del"]')) lastEvDel = null; }, true);
+$('#tUndo').addEventListener('click', () => { if (lastEvDel) { S.events.splice(lastEvDel.i, 0, lastEvDel.ev); lastEvDel = null; save(); render(); } });
+setMode('task');
 
 render();
