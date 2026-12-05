@@ -21,7 +21,28 @@ function localNow(tz) {
 function shift(ymd, n) { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
+const DN = k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const KD = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const evDur = ev => Math.max(0, Math.min(DN(ev.end || ev.start) - DN(ev.start), 62));
+function evOcc(ev, k) {
+  const s0 = DN(ev.start), dur = evDur(ev), x = DN(k), until = ev.until ? DN(ev.until) : Infinity, rep = ev.repeat || 'none';
+  if (x < s0) return null;
+  if (rep === 'none') return x <= s0 + dur ? s0 : null;
+  const b = new Date(s0 * 864e5);
+  for (let o = 0; o <= dur; o++) {
+    const s = x - o; if (s < s0 || s > until) continue;
+    if (rep === 'daily') return s;
+    if (rep === 'weekly') { if ((s - s0) % 7 === 0) return s; continue; }
+    const a = new Date(s * 864e5);
+    if (rep === 'monthly' && a.getUTCDate() === b.getUTCDate()) return s;
+    if (rep === 'yearly' && a.getUTCDate() === b.getUTCDate() && a.getUTCMonth() === b.getUTCMonth()) return s;
+  }
+  return null;
+}
+
 function buildMessage(data, today) {
+  const evs = (Array.isArray(data.events) ? data.events : []).filter(ev => ev && ev.start && evOcc(ev, today) != null);
+  const evLine = evs.length ? `일정 · ${evs.slice(0, 4).map(ev => clip(String(ev.title || ''), 20)).join(', ')}${evs.length > 4 ? ` 외 ${evs.length - 4}` : ''}` : '';
   const cats = Array.isArray(data.cats) ? data.cats : [];
   const tasks = Array.isArray(data.tasks) ? data.tasks : [];
   const todays = tasks.filter(t => t.date === today);
@@ -36,7 +57,7 @@ function buildMessage(data, today) {
   const extra = [overdue ? `밀린 일 ${overdue}개` : '', tomorrow ? `내일 할 일 ${tomorrow}개` : ''].filter(Boolean).join(' · ');
   const left = todays.filter(t => !t.done).length;
   const title = todays.length ? `오늘 할 일 ${todays.length}개${left < todays.length ? ` · 남은 일 ${left}개` : ''} ☆` : '오늘은 등록된 할 일이 없어요 ☆';
-  const body = todays.length ? [...lines, extra].filter(Boolean).join('\n') : (extra || '여유로운 하루 보내세요');
+  const body = todays.length ? [evLine, ...lines, extra].filter(Boolean).join('\n') : ([evLine, extra].filter(Boolean).join('\n') || '여유로운 하루 보내세요');
   return { title, body, url: APP_URL };
 }
 
