@@ -66,11 +66,15 @@ let sent = 0, skipped = 0, removed = 0;
 for (const u of users.docs) {
   const d = u.data();
   const tz = (d.notify && d.notify.tz) || 'Asia/Seoul';
-  const timeStr = String((d.notify && d.notify.time) || '07:00');
-  const [hh, mm] = timeStr.split(':').map(Number);
-  const target = hh * 60 + (mm || 0);
   const { date, min } = localNow(tz);
-  const due = FORCE || (min >= target && min < target + WINDOW_MIN && d.lastSent !== `${date} ${timeStr}`);
+  const slots = [String((d.notify && d.notify.time) || '07:00'), String((d.notify && d.notify.time2) || '')];
+  let slot = -1, timeStr = slots[0];
+  for (let i = 0; i < 2; i++) {
+    const t = slots[i]; if (!/^\d{1,2}:\d{2}$/.test(t) || (i === 1 && t === slots[0])) continue;
+    const [hh, mm] = t.split(':').map(Number), target = hh * 60 + mm, key = `${date} ${t}`;
+    if (min >= target && min < target + WINDOW_MIN && d.lastSent !== key && d.lastSent2 !== key) { slot = i; timeStr = t; break; }
+  }
+  const due = FORCE || slot >= 0;
   if (!due) { skipped++; continue; }
 
   const subs = await u.ref.collection('subs').get();
@@ -86,7 +90,7 @@ for (const u of users.docs) {
       else console.error('발송 실패', e.statusCode || '', e.body || e.message);
     }
   }
-  if (ok && !FORCE) await u.ref.set({ lastSent: `${date} ${timeStr}` }, { merge: true });
+  if (ok && !FORCE) await u.ref.set({ [slot === 1 ? 'lastSent2' : 'lastSent']: `${date} ${timeStr}` }, { merge: true });
 }
 console.log(`완료 · 보냄 ${sent} · 대상 아님 ${skipped} · 만료 기기 정리 ${removed}`);
 process.exit(0);
