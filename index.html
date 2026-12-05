@@ -92,9 +92,10 @@
  <div class="mbox">
   <div class="row" style="align-items:center"><h3>Settings</h3><button class="btn" id="sClose">닫기</button></div>
   <div class="set">
-   <h4>아침 알림 <span class="pill" id="nState">꺼짐</span></h4>
-   <p>정한 시간에 오늘 할 일을 휴대폰 알림으로 보내요. 이 기기에서 켜면 이 기기로 와요.</p>
+   <h4>알림 <span class="pill" id="nState">꺼짐</span></h4>
+   <p>정한 시간에 오늘 할 일을 휴대폰 알림으로 보내요. 하루 두 번까지 정할 수 있고, 이 기기에서 켜면 이 기기로 와요.</p>
    <div class="row"><input type="time" id="nTime" value="07:00" aria-label="알림 시간"><button class="btn acc" id="nOn">이 기기에서 알림 켜기</button><button class="btn" id="nOff">끄기</button></div>
+   <div class="row n2"><span class="nl">두 번째 알림</span><input type="time" id="nTime2" aria-label="두 번째 알림 시간"><button class="btn" id="n2Clear" type="button" hidden>없애기</button></div>
    <div class="row" style="margin-top:8px"><button class="btn" id="nTest">테스트 알림 보내기</button></div>
    <div class="hint" id="iosHint" hidden>아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 받을 수 있어요.<br>사파리 아래쪽 <b>공유 버튼</b> → <b>홈 화면에 추가</b> → 홈 화면의 '별 캘린더'로 열고, 다시 로그인한 뒤 여기서 알림을 켜 주세요.</div>
    <p class="gmsg" id="nMsg" style="color:var(--mut)"></p>
