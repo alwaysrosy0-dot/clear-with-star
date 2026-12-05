@@ -58,8 +58,15 @@
    <div class="sh-h"><h2 id="dt"></h2><button class="x" id="close" aria-label="닫기">×</button></div>
    <div class="sh-b" id="list"></div>
    <form class="add" id="add">
+    <div class="seg" id="addMode"><button type="button" data-m="task" class="on">할 일</button><button type="button" data-m="ev">일정</button></div>
     <div class="cats" id="addCats"></div>
-    <div class="row"><input class="in" id="addIn" placeholder="할 일을 적어요" autocomplete="off"><button class="btn acc" style="height:46px">추가</button></div>
+    <div class="evf" id="evf" hidden>
+     <label>시작<input type="date" id="evStart"></label>
+     <label>끝<input type="date" id="evEnd"></label>
+     <label>반복<select id="evRep"><option value="none">안 함</option><option value="daily">매일</option><option value="weekly">매주</option><option value="monthly">매월</option><option value="yearly">매년</option></select></label>
+     <label id="evUntilL" hidden>반복 끝<input type="date" id="evUntil"></label>
+    </div>
+    <div class="row"><input class="in" id="addIn" placeholder="할 일을 적어요" autocomplete="off"><button class="btn acc" id="addBtn" style="height:46px">추가</button></div>
    </form>
   </aside>
  </div>
