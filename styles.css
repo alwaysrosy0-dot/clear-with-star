@@ -374,3 +374,6 @@ header{border-bottom:0;padding-bottom:4px;margin-bottom:16px}
 .evf label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
 .evf input,.evf select{height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:15px;background:var(--card);color:var(--ink);font-family:inherit;min-width:0;width:100%}
 @media(max-width:600px){.cell{--px:4px}.ev{font-size:10px;border-bottom-width:2px}.evl{gap:2px}.evf{grid-template-columns:1fr 1fr}}
+.set .n2{margin-top:8px;align-items:center}
+.set .nl{font-size:13px;color:var(--mut);min-width:84px}
+#n2Clear[hidden]{display:none}
