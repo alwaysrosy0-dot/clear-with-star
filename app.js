@@ -32,7 +32,7 @@ function defaults() {
 }
 
 let S = { cats: [], tasks: [], sample: false };
-let notify = { enabled: false, time: '07:00', tz: TZ };
+let notify = { enabled: false, time: '07:00', time2: '', tz: TZ };
 let user = null, userRef = null, unsub = null;
 let vy = now.getFullYear(), vm = now.getMonth(), sel = TK, addCat = null, editId = null, justId = null, lastDel = null, newColor = PAL[2];
 const catOf = id => S.cats.find(c => c.id === id);
@@ -97,7 +97,7 @@ onAuthStateChanged(auth, u => {
     } else {
       const d = snap.data();
       S = { cats: Array.isArray(d.cats) ? d.cats : [], tasks: Array.isArray(d.tasks) ? d.tasks : [], sample: !!d.sample, prio: Array.isArray(d.prio) ? d.prio : [null, null, null], events: Array.isArray(d.events) ? d.events : [] };
-      if (d.notify) notify = { enabled: !!d.notify.enabled, time: d.notify.time || '07:00', tz: d.notify.tz || TZ };
+      if (d.notify) notify = { enabled: !!d.notify.enabled, time: d.notify.time || '07:00', time2: d.notify.time2 || '', tz: d.notify.tz || TZ };
     }
     dataUid = u.uid;
     if (!catOf(addCat)) addCat = S.cats[0] && S.cats[0].id;
@@ -220,13 +220,14 @@ let swReg = null;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
 const nMsg = t => { $('#nMsg').textContent = t; };
 function renderNotify() {
-  $('#nTime').value = notify.time;
-  $('#nState').textContent = notify.enabled ? `켜짐 · 매일 ${notify.time}` : '꺼짐';
+  $('#nTime').value = notify.time; $('#nTime2').value = notify.time2 || ''; $('#n2Clear').hidden = !notify.time2;
+  $('#nState').textContent = notify.enabled ? `켜짐 · 매일 ${nTimes()}` : '꺼짐';
   $('#nState').classList.toggle('on', notify.enabled);
   $('#iosHint').hidden = !(isIOS && !standalone);
 }
 function b64ToBytes(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
 async function subId(endpoint) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)); return [...new Uint8Array(h)].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join(''); }
+const nTimes = () => [notify.time, notify.time2].filter(Boolean).sort().join(' · ');
 async function saveNotify() { if (userRef) await setDoc(userRef, { notify: { ...notify, tz: TZ } }, { merge: true }); }
 
 $('#setBtn').onclick = () => { renderNotify(); nMsg(''); $('#smodal').hidden = false; };
@@ -245,8 +246,8 @@ $('#nOn').onclick = async () => {
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapidPublicKey) });
     const id = await subId(sub.endpoint);
     await setDoc(doc(fs, 'users', user.uid, 'subs', id), { sub: sub.toJSON(), ua: navigator.userAgent.slice(0, 160), createdAt: serverTimestamp() });
-    notify = { enabled: true, time: $('#nTime').value || '07:00', tz: TZ };
-    await saveNotify(); renderNotify(); nMsg(`이 기기로 매일 ${notify.time}에 알림이 와요`);
+    notify = { enabled: true, time: $('#nTime').value || '07:00', time2: ($('#nTime2').value && $('#nTime2').value !== ($('#nTime').value || '07:00')) ? $('#nTime2').value : '', tz: TZ };
+    await saveNotify(); renderNotify(); nMsg(`이 기기로 매일 ${nTimes()}에 알림이 와요`);
   } catch (e) { nMsg('알림을 켜지 못했어요 · ' + (e && e.message ? e.message : '다시 시도해 주세요')); }
 };
 $('#nOff').onclick = async () => {
@@ -257,6 +258,8 @@ $('#nOff').onclick = async () => {
   } catch (e) { }
   notify.enabled = false; await saveNotify().catch(() => {}); renderNotify(); nMsg('이 기기의 알림을 껐어요');
 };
+$('#nTime2').addEventListener('change', async () => { const v = $('#nTime2').value; notify.time2 = v && v !== notify.time ? v : ''; await saveNotify().catch(() => {}); renderNotify(); nMsg(notify.time2 ? `두 번째 알림을 ${notify.time2}로 정했어요` : '두 번째 알림을 껐어요'); });
+$('#n2Clear').onclick = async () => { notify.time2 = ''; await saveNotify().catch(() => {}); renderNotify(); nMsg('두 번째 알림을 껐어요'); };
 $('#nTime').addEventListener('change', async () => { notify.time = $('#nTime').value || '07:00'; await saveNotify().catch(() => {}); renderNotify(); nMsg(`알림 시간을 ${notify.time}로 바꿨어요`); });
 $('#nTest').onclick = async () => {
   try {
